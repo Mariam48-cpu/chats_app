@@ -59,6 +59,28 @@ class ContactsScreen extends StatelessWidget {
                 subtitle: Text(user['email']),
 
                 onTap: () async {
+                  final rooms = await FirebaseFirestore.instance
+                      .collection('chat_rooms')
+                      .where(
+                        "participants_id",
+                        arrayContains: FirebaseAuth.instance.currentUser!.uid,
+                      )
+                    .get();
+                  for (var room in rooms.docs) {
+                    List commonRooms = room['participants_id'];
+                    if (commonRooms.contains(user['id'])) {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChatRoomScreen(
+                            roomId: room.id,
+                            peerName: user['name'],
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                  }
                   DocumentReference roomData = await FirebaseFirestore.instance
                       .collection('chat_rooms')
                       .add({
