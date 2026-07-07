@@ -103,8 +103,12 @@ class SignUpScreen extends StatelessWidget {
                                 .set({
                                   'name': nameController.text.trim(),
                                   'email': emailController.text.trim(),
-                                  'id': userCredential.user!.uid,
+                                  'uid': userCredential.user!.uid,
                                 });
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => LoginScreen()),
+                            );
                           } on FirebaseAuthException catch (e) {
                             if (e.code == 'weak-password') {
                               log('The password provided is too weak.');
@@ -114,10 +118,6 @@ class SignUpScreen extends StatelessWidget {
                           } catch (e) {
                             log('Error: $e');
                           }
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => LoginScreen()),
-                          );
                         }
                       },
                       child: const Text(
@@ -128,8 +128,6 @@ class SignUpScreen extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 20),
-
-                  // زرار الرجوع للوجين
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

@@ -38,12 +38,11 @@ class ContactsScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           final users = snapshot.data!.docs;
-
           return ListView.builder(
             itemCount: users.length,
             itemBuilder: (context, index) {
               final user = users[index].data();
-              if (user['id'] == FirebaseAuth.instance.currentUser!.uid) {
+              if (user['uid'] == FirebaseAuth.instance.currentUser!.uid) {
                 return SizedBox.shrink();
               }
               return ListTile(
@@ -57,7 +56,6 @@ class ContactsScreen extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 subtitle: Text(user['email']),
-
                 onTap: () async {
                   final rooms = await FirebaseFirestore.instance
                       .collection('chat_rooms')
@@ -65,10 +63,10 @@ class ContactsScreen extends StatelessWidget {
                         "participants_id",
                         arrayContains: FirebaseAuth.instance.currentUser!.uid,
                       )
-                    .get();
+                      .get();
                   for (var room in rooms.docs) {
                     List commonRooms = room['participants_id'];
-                    if (commonRooms.contains(user['id'])) {
+                    if (commonRooms.contains(user['uid'])) {
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
@@ -85,7 +83,7 @@ class ContactsScreen extends StatelessWidget {
                       .collection('chat_rooms')
                       .add({
                         'participants_id': [
-                          user['id'],
+                          user['uid'],
                           FirebaseAuth.instance.currentUser!.uid,
                         ],
                         'participants_name': [
@@ -96,6 +94,8 @@ class ContactsScreen extends StatelessWidget {
                               .get()
                               .then((value) => value["name"]),
                         ],
+                        'lastMessage': '',
+                        'time': DateTime.now(),
                       });
                   Navigator.pushReplacement(
                     context,

@@ -1,5 +1,3 @@
-import 'dart:developer';
-import 'package:chats_app/contacts_screen.dart';
 import 'package:chats_app/sign_up_screen.dart';
 import 'package:chats_app/whatsapp_home.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -76,14 +74,14 @@ class LoginScreen extends StatelessWidget {
                       onPressed: () async {
                         if (formKey.currentState!.validate()) {
                           try {
-                            final credential = await FirebaseAuth.instance
+                            await FirebaseAuth.instance
                                 .signInWithEmailAndPassword(
                                   email: emailController.text.trim(),
                                   password: passwordController.text.trim(),
                                 );
-                            Navigator.of(context).pushReplacement(
+                            Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (context) => ContactsScreen(),
+                                builder: (context) => WhatsAppHome(),
                               ),
                             );
                           } on FirebaseAuthException catch (e) {

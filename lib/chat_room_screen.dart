@@ -1,4 +1,3 @@
-import 'package:chats_app/contacts_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -19,9 +18,6 @@ class ChatRoomScreen extends StatefulWidget {
 
 class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final TextEditingController messageController = TextEditingController();
-
-  void sendMessage() {}
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -29,10 +25,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       appBar: AppBar(
         leading: IconButton(
           onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => ContactsScreen()),
-            );
+            Navigator.pop(context);
           },
           icon: const Icon(Icons.arrow_back),
         ),
@@ -76,14 +69,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   .collection('messages')
                   .orderBy('time', descending: false)
                   .snapshots(),
-              builder: (context, Snapshot) {
-                if (!Snapshot.hasData ||
-                    Snapshot.connectionState == ConnectionState.waiting) {
+              builder: (context, snapshot) {
+                if (!snapshot.hasData ||
+                    snapshot.connectionState == ConnectionState.waiting) {
                   return CircularProgressIndicator();
                 }
-
-                var messages = Snapshot.data!.docs;
-
+                var messages = snapshot.data!.docs;
                 return ListView.builder(
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
@@ -91,10 +82,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     bool isMe =
                         messageData["senderId"] ==
                         FirebaseAuth.instance.currentUser!.uid;
+                    Timestamp? timeStamp = messageData["time"] as Timestamp?;
+                    DateTime messageTime = timeStamp != null
+                        ? timeStamp.toDate()
+                        : DateTime.now();
+
                     return MessageBubble(
                       message: messageData["message"] ?? '',
                       isMe: isMe,
-                      time: DateTime.now(),
+                      time: messageTime,
                     );
                   },
                 );
@@ -143,11 +139,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                               'senderId':
                                   FirebaseAuth.instance.currentUser!.uid,
                             });
+                        await FirebaseFirestore.instance
+                            .collection('chat_rooms')
+                            .doc(widget.roomId)
+                            .update({
+                              'lastMessage': textToSend,
+                              'time': FieldValue.serverTimestamp(),
+                            });
                         messageController.clear();
-
-                        print(
-                          "Dummy Message Sent: $textToSend",
-                        );
                       }
                     },
                   ),
