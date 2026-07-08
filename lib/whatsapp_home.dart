@@ -53,7 +53,7 @@ class WhatsAppHome extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 return ListView.builder(
-                  itemCount: asyncSnapshot.data?.docs.length ?? 0,
+                  itemCount: asyncSnapshot.data!.docs.length,
                   itemBuilder: (context, index) {
                     final chat = asyncSnapshot.data!.docs[index].data();
                     final roomId = asyncSnapshot.data!.docs[index].id;
@@ -66,9 +66,11 @@ class WhatsAppHome extends StatelessWidget {
                           .limit(1)
                           .snapshots(),
                       builder: (context, asyncSnapshot) {
-                        if (!asyncSnapshot.hasData ||
-                            asyncSnapshot.data!.docs.isEmpty) {
+                        if (!asyncSnapshot.hasData) {
                           return CircularProgressIndicator();
+                        }
+                        if (asyncSnapshot.data!.docs.isEmpty) {
+                          return  SizedBox.shrink();
                         }
                         final message = asyncSnapshot.data!.docs.first.data();
                         Timestamp? timestamp = message['time'];
@@ -76,12 +78,12 @@ class WhatsAppHome extends StatelessWidget {
                         final names = List<String>.from(
                           chat['participants_name'],
                         );
-                        String peerId = ids.firstWhere(
-                          (id) => id != FirebaseAuth.instance.currentUser!.uid,
-                        );
+                        final myId = FirebaseAuth.instance.currentUser!.uid;
+                        String peerId = ids.firstWhere((id) => id != myId);
+                        final indexName = ids.indexOf(peerId);
                         return ChatBarWidget(
                           roomId: roomId,
-                          name: names[ids.indexOf(peerId)],
+                          name: names[indexName],
                           lastMessage: message['message'],
                           time: timestamp?.toDate() ?? DateTime.now(),
                         );
@@ -124,6 +126,9 @@ class ChatBarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final isToday =
+        time.day == now.day && time.month == now.month && time.year == now.year;
     return ListTile(
       leading: const CircleAvatar(
         radius: 25,
@@ -133,7 +138,7 @@ class ChatBarWidget extends StatelessWidget {
       title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(lastMessage),
       trailing: Text(
-        time.day == DateTime.now().day
+        isToday
             ? "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}"
             : "${time.month}/${time.day}/${time.year}",
         style: const TextStyle(color: Colors.grey, fontSize: 12),
