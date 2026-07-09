@@ -4,8 +4,20 @@ import 'package:flutter/material.dart';
 import 'chat_room_screen.dart';
 import 'contacts_screen.dart';
 
-class WhatsAppHome extends StatelessWidget {
+class WhatsAppHome extends StatefulWidget {
   const WhatsAppHome({super.key});
+
+  @override
+  State<WhatsAppHome> createState() => _WhatsAppHomeState();
+}
+class _WhatsAppHomeState extends State<WhatsAppHome> {
+  TextEditingController searchController = TextEditingController();
+  @override
+  void dispose() {
+    super.dispose();
+    searchController;
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -40,58 +52,102 @@ class WhatsAppHome extends StatelessWidget {
         ),
         body: TabBarView(
           children: [
-            StreamBuilder(
-              stream: FirebaseFirestore.instance
-                  .collection("chat_rooms")
-                  .where(
-                    'participants_id',
-                    arrayContains: FirebaseAuth.instance.currentUser!.uid,
-                  )
-                  .snapshots(),
-              builder: (context, asyncSnapshot) {
-                if (!asyncSnapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return ListView.builder(
-                  itemCount: asyncSnapshot.data!.docs.length,
-                  itemBuilder: (context, index) {
-                    final chat = asyncSnapshot.data!.docs[index].data();
-                    final roomId = asyncSnapshot.data!.docs[index].id;
-                    return StreamBuilder(
-                      stream: FirebaseFirestore.instance
-                          .collection("chat_rooms")
-                          .doc(roomId)
-                          .collection("messages")
-                          .orderBy('time', descending: true)
-                          .limit(1)
-                          .snapshots(),
-                      builder: (context, asyncSnapshot) {
-                        if (!asyncSnapshot.hasData) {
-                          return CircularProgressIndicator();
-                        }
-                        if (asyncSnapshot.data!.docs.isEmpty) {
-                          return  SizedBox.shrink();
-                        }
-                        final message = asyncSnapshot.data!.docs.first.data();
-                        Timestamp? timestamp = message['time'];
-                        final ids = List<String>.from(chat['participants_id']);
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: TextField(
+                    controller: searchController,
+                    onChanged: (_) {
+                      setState(() {});
+                    },
+                    decoration: InputDecoration(
+                      hintText: "Search",
+                      prefixIcon: const Icon(Icons.search),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: StreamBuilder(
+                    stream: FirebaseFirestore.instance
+                        .collection("chat_rooms")
+                        .where(
+                          'participants_id',
+                          arrayContains: FirebaseAuth.instance.currentUser!.uid,
+                        )
+                        .snapshots(),
+                    builder: (context, asyncSnapshot) {
+                      if (!asyncSnapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final docs = asyncSnapshot.data!.docs;
+                      final filteredChats = docs.where((doc) {
+                        final chat = doc.data();
+                        final ids = List<String>.from(chat["participants_id"]);
                         final names = List<String>.from(
-                          chat['participants_name'],
+                          chat["participants_name"],
                         );
                         final myId = FirebaseAuth.instance.currentUser!.uid;
-                        String peerId = ids.firstWhere((id) => id != myId);
-                        final indexName = ids.indexOf(peerId);
-                        return ChatBarWidget(
-                          roomId: roomId,
-                          name: names[indexName],
-                          lastMessage: message['message'],
-                          time: timestamp?.toDate() ?? DateTime.now(),
+                        final peerId = ids.firstWhere(
+                          (element) => element != myId,
                         );
-                      },
-                    );
-                  },
-                );
-              },
+                        final peerName = names[ids.indexOf(peerId)];
+                        return peerName.toLowerCase().contains(
+                          searchController.text.toLowerCase(),
+                        );
+                      }).toList();
+                      return ListView.builder(
+                        itemCount: filteredChats.length,
+                        itemBuilder: (context, index) {
+                          final chat = filteredChats[index].data();
+                          final roomId = filteredChats[index].id;
+                          return StreamBuilder(
+                            stream: FirebaseFirestore.instance
+                                .collection("chat_rooms")
+                                .doc(roomId)
+                                .collection("messages")
+                                .orderBy('time', descending: true)
+                                .limit(1)
+                                .snapshots(),
+                            builder: (context, asyncSnapshot) {
+                              if (!asyncSnapshot.hasData) {
+                                return const Center(
+                                  child: CircularProgressIndicator(),
+                                );
+                              }
+                              if (asyncSnapshot.data!.docs.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              final message = asyncSnapshot.data!.docs.first
+                                  .data();
+                              Timestamp? timestamp = message['time'];
+                              final ids = List<String>.from(
+                                chat['participants_id'],
+                              );
+                              final names = List<String>.from(
+                                chat['participants_name'],
+                              );
+                              final myId =
+                                  FirebaseAuth.instance.currentUser!.uid;
+                              final peerId = ids.firstWhere((id) => id != myId);
+                              final indexName = ids.indexOf(peerId);
+                              return ChatBarWidget(
+                                roomId: roomId,
+                                name: names[indexName],
+                                lastMessage: message['message'],
+                                time: timestamp?.toDate() ?? DateTime.now(),
+                              );
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
             const Center(child: Text("Status Tab")),
             const Center(child: Text("Calls Tab")),
